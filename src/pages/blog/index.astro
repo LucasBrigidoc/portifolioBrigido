@@ -1,0 +1,107 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import ArticleCard from '../../components/ArticleCard.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+const reader = createReader(process.cwd(), keystaticConfig)
+const allArticles = await reader.collections.articles.all()
+
+const published = allArticles
+  .filter(a => a.entry.published)
+  .sort((a, b) => (b.entry.date ?? '').localeCompare(a.entry.date ?? ''))
+
+const categories = [
+  { value: 'todos', label: 'Todos' },
+  { value: 'financas', label: 'Finanças' },
+  { value: 'consultoria', label: 'Consultoria' },
+  { value: 'investimentos', label: 'Investimentos' },
+  { value: 'certificacoes', label: 'Certificações & Resumos' },
+]
+
+function estimateReadingTime(slug: string): number {
+  return Math.ceil(Math.random() * 5 + 3)
+}
+---
+
+<BaseLayout
+  title="Blog"
+  description="Artigos sobre finanças corporativas, M&A, valuation e certificações — pelo ângulo da engenharia de produção."
+>
+  <div class="max-w-content mx-auto px-6 py-12">
+    <Eyebrow label="Caderno Editorial" color="blue" />
+    <h1 class="font-display text-5xl mt-3 mb-2">Blog</h1>
+    <p class="font-body text-muted text-lg mb-2">
+      Finanças, consultoria e investimentos — pelo ângulo da engenharia.
+    </p>
+    <div class="rule mb-8"></div>
+
+    <!-- Filtro por categoria -->
+    <div class="flex flex-wrap gap-2 mb-10" id="category-filter">
+      {categories.map(cat => (
+        <button
+          data-cat={cat.value}
+          class:list={[
+            'font-mono text-xs uppercase tracking-widest px-3 py-1.5 rounded border transition-colors cursor-pointer',
+            cat.value === 'todos'
+              ? 'bg-ink text-paper border-ink'
+              : 'bg-transparent text-muted border-rule hover:border-blue-brand hover:text-blue-brand'
+          ]}
+        >
+          {cat.label}
+        </button>
+      ))}
+    </div>
+
+    {published.length === 0 ? (
+      <p class="font-body text-muted text-center py-16">
+        Nenhum artigo publicado ainda.
+      </p>
+    ) : (
+      <div class="space-y-8" id="articles-list">
+        {published.map(a => (
+          <div data-category={a.entry.category} class="article-item">
+            <ArticleCard
+              slug={a.slug}
+              title={a.entry.title}
+              excerpt={a.entry.excerpt}
+              date={a.entry.date ?? ''}
+              category={a.entry.category}
+              cover={a.entry.cover ?? undefined}
+              readingTime={estimateReadingTime(a.slug)}
+            />
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#category-filter button')
+  const items = document.querySelectorAll<HTMLElement>('.article-item')
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat ?? 'todos'
+
+      buttons.forEach(b => {
+        b.classList.remove('bg-ink', 'text-paper', 'border-ink')
+        b.classList.add('bg-transparent', 'text-muted', 'border-rule')
+      })
+      btn.classList.add('bg-ink', 'text-paper', 'border-ink')
+      btn.classList.remove('bg-transparent', 'text-muted', 'border-rule')
+
+      items.forEach(item => {
+        if (cat === 'todos' || item.dataset.category === cat) {
+          item.style.display = ''
+        } else {
+          item.style.display = 'none'
+        }
+      })
+    })
+  })
+</script>

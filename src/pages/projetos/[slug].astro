@@ -1,0 +1,158 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import ArticleBody from '../../components/ArticleBody.tsx'
+import AttachmentList from '../../components/AttachmentList.astro'
+import CTAButton from '../../components/CTAButton.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+export async function getStaticPaths() {
+  const reader = createReader(process.cwd(), keystaticConfig)
+  const projects = await reader.collections.projects.all()
+  return projects.map(p => ({ params: { slug: p.slug } }))
+}
+
+const { slug } = Astro.params
+const reader  = createReader(process.cwd(), keystaticConfig)
+const project = await reader.collections.projects.read(slug!)
+
+if (!project) return Astro.redirect('/projetos', 302)
+
+// Busca a pasta para exibir no breadcrumb
+const allFolders = await reader.collections.projectFolders.all()
+const folder     = project.folder
+  ? allFolders.find(f => f.slug === project.folder)
+  : null
+
+const settings = await reader.singletons.settings.read()
+const whatsapp  = settings?.whatsapp ?? ''
+
+const hasAttachments = (project.attachments ?? []).filter(a => a.file).length > 0
+const body = await project.body()
+const hasBody = body && body.length > 0
+---
+
+<BaseLayout
+  title={project.title}
+  description={project.description}
+  ogImage={project.image ?? undefined}
+>
+  <!-- Breadcrumb -->
+  <div class="max-w-content mx-auto px-6 pt-8">
+    <nav class="font-mono text-[10px] uppercase tracking-widest text-muted flex items-center gap-2 flex-wrap">
+      <a href="/projetos" class="hover:text-blue-brand no-underline transition-colors">Projetos</a>
+      {folder && (
+        <>
+          <span>›</span>
+          <span class="hover:text-blue-brand cursor-pointer">{folder.entry.name}</span>
+        </>
+      )}
+      <span>›</span>
+      <span class="text-ink">{project.title}</span>
+    </nav>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header class="max-w-article mx-auto px-6 pt-6 pb-8">
+    <div class="mb-3">
+      <Eyebrow label={project.category ?? 'Projeto'} color="blue" />
+    </div>
+    <h1 class="font-display text-4xl md:text-5xl leading-tight mb-5">
+      {project.title}
+    </h1>
+
+    <!-- Tags -->
+    {project.tags && project.tags.length > 0 && (
+      <div class="flex flex-wrap gap-2 mb-6">
+        {project.tags.map((tag: string) => (
+          <span class="font-mono text-[10px] uppercase tracking-wide bg-rule/60 text-muted px-2.5 py-1 rounded">
+            {tag}
+          </span>
+        ))}
+      </div>
+    )}
+
+    <!-- Link externo -->
+    {project.link && (
+      <a
+        href={project.link}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center gap-2 font-ui text-sm font-medium text-blue-brand hover:text-blue-hover no-underline transition-colors"
+      >
+        Ver repositório / material externo
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      </a>
+    )}
+  </header>
+
+  <!-- Imagem de capa -->
+  {project.image && (
+    <div class="max-w-content mx-auto px-6 mb-6">
+      <img
+        src={project.image}
+        alt={project.title}
+        class="w-full max-h-72 object-cover rounded border border-rule"
+        loading="eager"
+      />
+    </div>
+  )}
+
+  <div class="rule max-w-article mx-auto px-6"></div>
+
+  <!-- Resumo do projeto -->
+  <div class="max-w-article mx-auto px-6 pt-8" class:list={[hasBody ? 'pb-6' : 'pb-8']}>
+    <div class="mb-3">
+      <Eyebrow label="Resumo" color="muted" />
+    </div>
+    <p class="font-body text-lg text-ink leading-relaxed">{project.description}</p>
+  </div>
+
+  <!-- Detalhamento rico (opcional) -->
+  {hasBody && (
+    <>
+      <div class="rule max-w-article mx-auto px-6 my-6"></div>
+      <div class="max-w-article mx-auto px-6 pb-8">
+        <div class="mb-6">
+          <Eyebrow label="Detalhamento" color="blue" />
+        </div>
+        <ArticleBody document={body} />
+      </div>
+    </>
+  )}
+
+  <!-- Arquivos para download / visualização -->
+  {hasAttachments && (
+    <div class="max-w-article mx-auto px-6">
+      <AttachmentList attachments={project.attachments ?? []} />
+    </div>
+  )}
+
+  <div class="rule max-w-article mx-auto px-6 mt-4"></div>
+
+  <!-- Rodapé -->
+  <footer class="max-w-content mx-auto px-6 py-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
+      <a href="/projetos" class="font-ui text-sm text-blue-brand hover:text-blue-hover no-underline transition-colors">
+        ← Voltar para Projetos
+      </a>
+
+      {whatsapp && (
+        <div class="flex items-center gap-3 border border-rule rounded-lg px-5 py-3">
+          <p class="font-body text-sm text-muted">Quer conversar sobre este projeto?</p>
+          <CTAButton
+            href={`https://wa.me/${whatsapp}`}
+            variant="whatsapp"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WhatsApp
+          </CTAButton>
+        </div>
+      )}
+    </div>
+  </footer>
+</BaseLayout>

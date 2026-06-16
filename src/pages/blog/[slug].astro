@@ -1,0 +1,118 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import Byline from '../../components/Byline.astro'
+import CTAButton from '../../components/CTAButton.astro'
+import ArticleBody from '../../components/ArticleBody.tsx'
+import AttachmentList from '../../components/AttachmentList.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+export async function getStaticPaths() {
+  const reader = createReader(process.cwd(), keystaticConfig)
+  const articles = await reader.collections.articles.all()
+  return articles
+    .filter(a => a.entry.published)
+    .map(a => ({ params: { slug: a.slug } }))
+}
+
+const { slug } = Astro.params
+const reader = createReader(process.cwd(), keystaticConfig)
+const article = await reader.collections.articles.read(slug!)
+
+if (!article || !article.published) {
+  return Astro.redirect('/blog', 302)
+}
+
+const settings = await reader.singletons.settings.read()
+
+const categoryLabels: Record<string, string> = {
+  financas: 'Finanças',
+  consultoria: 'Consultoria',
+  investimentos: 'Investimentos',
+  certificacoes: 'Certificações & Resumos',
+}
+
+const body = await article.body()
+const wordCount = JSON.stringify(body).split(/\s+/).length
+const readingTime = Math.max(1, Math.ceil(wordCount / 200))
+const whatsapp = settings?.whatsapp ?? ''
+---
+
+<BaseLayout
+  title={article.title}
+  description={article.excerpt}
+  ogImage={article.cover ?? undefined}
+  article={true}
+>
+  <!-- Cabeçalho do artigo -->
+  <header class="max-w-article mx-auto px-6 pt-12 pb-8">
+    <div class="mb-3">
+      <Eyebrow label={categoryLabels[article.category] ?? article.category} color="blue" />
+    </div>
+    <h1 class="font-display text-4xl md:text-5xl leading-tight mb-4">
+      {article.title}
+    </h1>
+    <p class="font-body text-muted text-xl leading-relaxed mb-6">
+      {article.excerpt}
+    </p>
+    <Byline date={article.date ?? ''} readingTime={readingTime} />
+
+    {article.cover && (
+      <img
+        src={article.cover}
+        alt={article.title}
+        class="w-full rounded mt-8 mb-0 object-cover max-h-80"
+        loading="eager"
+      />
+    )}
+  </header>
+
+  <div class="rule max-w-article mx-auto px-6"></div>
+
+  <!-- Corpo do artigo renderizado com React -->
+  <div class="max-w-article mx-auto px-6 py-10">
+    <ArticleBody document={body} />
+  </div>
+
+  {article.attachments && article.attachments.length > 0 && (
+    <div class="max-w-article mx-auto px-6">
+      <AttachmentList attachments={article.attachments} />
+    </div>
+  )}
+
+  <div class="rule max-w-article mx-auto px-6"></div>
+
+  <!-- Rodapé do artigo -->
+  <footer class="max-w-article mx-auto px-6 py-10">
+    <div class="flex items-center gap-2 flex-wrap mb-8">
+      <span class="font-mono text-xs text-muted uppercase tracking-widest">Categoria:</span>
+      <span class="font-mono text-xs uppercase tracking-wide bg-rule/60 text-muted px-2 py-0.5 rounded">
+        {categoryLabels[article.category] ?? article.category}
+      </span>
+    </div>
+
+    {whatsapp && (
+      <div class="bg-navy text-white rounded p-6 text-center">
+        <p class="font-display text-xl mb-2">Gostou do conteúdo?</p>
+        <p class="font-body text-white/70 text-sm mb-4">Vamos conversar sobre finanças, oportunidades ou projetos.</p>
+        <CTAButton
+          href={`https://wa.me/${whatsapp}`}
+          variant="whatsapp"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Falar no WhatsApp
+        </CTAButton>
+      </div>
+    )}
+
+    <div class="mt-8">
+      <a href="/blog" class="font-ui text-sm text-blue-brand hover:text-blue-hover no-underline">
+        ← Voltar para o Blog
+      </a>
+    </div>
+  </footer>
+</BaseLayout>

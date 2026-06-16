@@ -1,0 +1,107 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import SeriesCard from '../../components/SeriesCard.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+const reader = createReader(process.cwd(), keystaticConfig)
+
+const allSeries = await reader.collections.series.all()
+const published = allSeries.filter(s => s.entry.published)
+
+const allSubArticles = await reader.collections.subArticles.all()
+const publishedSubs = allSubArticles.filter(s => s.entry.published)
+
+// Contar subartigos por série
+function countSubs(seriesSlug: string) {
+  return publishedSubs.filter(s => s.entry.series === seriesSlug).length
+}
+
+const categoryLabels: Record<string, string> = {
+  b3: 'B3',
+  privada: 'Empresa Privada',
+  setor: 'Setor / Indústria',
+  macro: 'Macro',
+}
+
+const categories = ['todos', 'b3', 'privada', 'setor', 'macro']
+---
+
+<BaseLayout
+  title="Análises"
+  description="Séries de análise fundamentalista de empresas e setores — com visão de engenheiro de produção aplicada às finanças."
+>
+  <div class="max-w-content mx-auto px-6 py-12">
+    <Eyebrow label="Análises Fundamentalistas" color="blue" />
+    <h1 class="font-display text-5xl mt-3 mb-2">Análises</h1>
+    <p class="font-body text-muted text-lg mb-2">
+      Séries de cobertura contínua — artigo principal com visão geral da empresa e subartigos periódicos (resultados, valuation, eventos).
+    </p>
+    <div class="rule mb-8"></div>
+
+    <!-- Filtro por categoria -->
+    {published.length > 0 && (
+      <div class="flex flex-wrap gap-2 mb-10" id="series-filter">
+        {categories.map(cat => (
+          <button
+            data-cat={cat}
+            class:list={[
+              'font-mono text-xs uppercase tracking-widest px-3 py-1.5 rounded border transition-colors cursor-pointer',
+              cat === 'todos'
+                ? 'bg-ink text-paper border-ink'
+                : 'bg-transparent text-muted border-rule hover:border-blue-brand hover:text-blue-brand'
+            ]}
+          >
+            {cat === 'todos' ? 'Todas' : (categoryLabels[cat] ?? cat)}
+          </button>
+        ))}
+      </div>
+    )}
+
+    {published.length === 0 ? (
+      <p class="font-body text-muted text-center py-16">
+        Nenhuma análise publicada ainda.
+      </p>
+    ) : (
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="series-grid">
+        {published.map(s => (
+          <div data-cat={s.entry.category} class="series-item">
+            <SeriesCard
+              slug={s.slug}
+              title={s.entry.title}
+              ticker={s.entry.ticker}
+              sector={s.entry.sector}
+              description={s.entry.description}
+              cover={s.entry.cover}
+              subCount={countSubs(s.slug)}
+              category={s.entry.category}
+            />
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  const buttons = document.querySelectorAll<HTMLButtonElement>('#series-filter button')
+  const items = document.querySelectorAll<HTMLElement>('.series-item')
+
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const cat = btn.dataset.cat ?? 'todos'
+      buttons.forEach(b => {
+        b.classList.remove('bg-ink', 'text-paper', 'border-ink')
+        b.classList.add('bg-transparent', 'text-muted', 'border-rule')
+      })
+      btn.classList.add('bg-ink', 'text-paper', 'border-ink')
+      btn.classList.remove('bg-transparent', 'text-muted', 'border-rule')
+      items.forEach(item => {
+        item.style.display = (cat === 'todos' || item.dataset.cat === cat) ? '' : 'none'
+      })
+    })
+  })
+</script>

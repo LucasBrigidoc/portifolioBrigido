@@ -1,0 +1,190 @@
+---
+interface Attachment {
+  label: string
+  description?: string | null
+  file?: string | null
+}
+
+interface Props {
+  attachments: Attachment[]
+}
+
+const { attachments = [] } = Astro.props
+
+function ext(filename: string) {
+  return filename.split('.').pop()?.toLowerCase() ?? ''
+}
+
+type FileType = 'excel' | 'powerpoint' | 'pdf' | 'csv' | 'file'
+
+function fileType(filename: string): FileType {
+  const e = ext(filename)
+  if (['xlsx', 'xls', 'xlsm'].includes(e)) return 'excel'
+  if (['pptx', 'ppt'].includes(e)) return 'powerpoint'
+  if (e === 'pdf') return 'pdf'
+  if (e === 'csv') return 'csv'
+  return 'file'
+}
+
+const config: Record<FileType, { badge: string; color: string; bg: string; preview: boolean }> = {
+  excel:      { badge: 'Excel',      color: 'text-emerald-700', bg: 'bg-emerald-50 border-emerald-200', preview: true  },
+  powerpoint: { badge: 'PowerPoint', color: 'text-orange-700',  bg: 'bg-orange-50 border-orange-200',   preview: true  },
+  pdf:        { badge: 'PDF',        color: 'text-red-700',     bg: 'bg-red-50 border-red-200',          preview: true  },
+  csv:        { badge: 'CSV',        color: 'text-teal-700',    bg: 'bg-teal-50 border-teal-200',        preview: false },
+  file:       { badge: 'Arquivo',    color: 'text-muted',       bg: 'bg-rule/30 border-rule',            preview: false },
+}
+
+const valid = (attachments ?? []).filter(a => a.file)
+if (valid.length === 0) return
+---
+
+<div class="my-8">
+  <div class="flex items-center gap-2 mb-4">
+    <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/>
+      <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    <span class="font-mono text-xs uppercase tracking-widest text-muted">Materiais para download</span>
+  </div>
+
+  <div class="space-y-2">
+    {valid.map((att, i) => {
+      const type = fileType(att.file!)
+      const cfg  = config[type]
+      return (
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 border border-rule rounded px-4 py-3 hover:border-blue-brand/30 transition-colors">
+
+          {/* Ícone por tipo */}
+          <div class="shrink-0">
+            {type === 'excel' && (
+              <svg class="w-7 h-7 text-emerald-600" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-2 5.5L8.5 18H7l2.5-4L7 10h1.5L10 13.5 11.5 10H13l-2.5 4 2.5 4H11.5L10 14.5z"/></svg>
+            )}
+            {type === 'powerpoint' && (
+              <svg class="w-7 h-7 text-orange-500" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-3 3h2.5a2.5 2.5 0 0 1 0 5H10v-5zm1.5 1.5v2h1a1 1 0 0 0 0-2h-1z"/></svg>
+            )}
+            {type === 'pdf' && (
+              <svg class="w-7 h-7 text-red-500" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zm-3.5 5.5c0-.3.2-.5.5-.5h.5v-1h-.5a1.5 1.5 0 0 0 0 3H10v-1h-.5a.5.5 0 0 1-.5-.5zm3.5-.5h1a2 2 0 0 1 0 4h-1v1h-1v-5h1zm1 1h-1v2h1a1 1 0 0 0 0-2zm2.5-1h2v1h-1v1h1v1h-1v2h-1v-5z"/></svg>
+            )}
+            {(type === 'csv' || type === 'file') && (
+              <svg class="w-7 h-7 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            )}
+          </div>
+
+          {/* Info */}
+          <div class="flex-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-ui text-sm font-medium text-ink">{att.label}</span>
+              <span class:list={['font-mono text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded border', cfg.bg, cfg.color]}>
+                {cfg.badge}
+              </span>
+            </div>
+            {att.description && (
+              <p class="font-mono text-xs text-muted mt-0.5">{att.description}</p>
+            )}
+          </div>
+
+          {/* Ações */}
+          <div class="flex items-center gap-2 shrink-0">
+            {/* Visualizar — abre modal */}
+            {cfg.preview && (
+              <button
+                type="button"
+                class="att-preview font-ui text-xs font-medium text-blue-brand hover:text-blue-hover border border-blue-brand/30 hover:border-blue-brand rounded px-3 py-1.5 transition-colors"
+                data-file={att.file}
+                data-label={att.label}
+                data-type={type}
+              >
+                Visualizar
+              </button>
+            )}
+            {/* Baixar */}
+            <a
+              href={att.file!}
+              download
+              class="font-ui text-xs font-medium text-ink hover:text-blue-brand border border-rule hover:border-blue-brand/40 rounded px-3 py-1.5 transition-colors no-underline"
+            >
+              ↓ Baixar
+            </a>
+          </div>
+        </div>
+      )
+    })}
+  </div>
+</div>
+
+<!-- Modal de visualização -->
+<div
+  id="att-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-ink/70 p-4"
+  role="dialog"
+  aria-modal="true"
+>
+  <div class="bg-paper rounded-lg shadow-2xl w-full max-w-5xl flex flex-col" style="max-height:92vh">
+    <!-- Header do modal -->
+    <div class="flex items-center justify-between px-5 py-3 border-b border-rule shrink-0">
+      <span id="att-modal-title" class="font-ui text-sm font-medium text-ink truncate pr-4"></span>
+      <button
+        id="att-modal-close"
+        type="button"
+        aria-label="Fechar"
+        class="text-muted hover:text-ink transition-colors shrink-0"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <!-- Iframe -->
+    <iframe
+      id="att-modal-frame"
+      class="flex-1 w-full rounded-b-lg"
+      style="min-height:60vh"
+      src=""
+      title="Visualização do arquivo"
+      allowfullscreen
+    ></iframe>
+  </div>
+</div>
+
+<script>
+  const modal      = document.getElementById('att-modal')!
+  const frame      = document.getElementById('att-modal-frame') as HTMLIFrameElement
+  const titleEl    = document.getElementById('att-modal-title')!
+  const closeBtn   = document.getElementById('att-modal-close')!
+
+  function openModal(file: string, label: string, type: string) {
+    const origin   = window.location.origin
+    const fullUrl  = origin + file          // ex: https://lucasbrigido.com/files/attachments/modelo.xlsx
+
+    let src = ''
+    if (type === 'pdf') {
+      src = fullUrl                         // browser abre PDF nativamente em iframe
+    } else if (type === 'excel' || type === 'powerpoint') {
+      src = `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(fullUrl)}`
+    }
+
+    titleEl.textContent  = label
+    frame.src            = src
+    modal.classList.remove('hidden')
+    modal.classList.add('flex')
+    document.body.style.overflow = 'hidden'
+  }
+
+  function closeModal() {
+    modal.classList.add('hidden')
+    modal.classList.remove('flex')
+    frame.src = ''
+    document.body.style.overflow = ''
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('.att-preview').forEach(btn => {
+    btn.addEventListener('click', () => {
+      openModal(btn.dataset.file!, btn.dataset.label!, btn.dataset.type!)
+    })
+  })
+
+  closeBtn.addEventListener('click', closeModal)
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal() })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal() })
+</script>

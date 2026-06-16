@@ -1,0 +1,123 @@
+summary: >
+  Estudante de Engenharia de Produção pela Universidade Federal do Ceará (UFC),
+  com forte interesse em finanças corporativas, valuation e assessoria
+  empresarial. Possuo perfil analítico e orientado a resultados, combinando o
+  raciocínio quantitativo da engenharia com a visão estratégica de negócios,
+  competências essenciais para embasar decisões financeiras complexas. Busco
+  oportunidades que me permitam contribuir em projetos de análise de
+  viabilidade, avaliação de empresas e estruturação financeira, desenvolvendo
+  minha carreira em um ambiente de alto impacto e referência no mercado.
+experience:
+  - organization: Clube de Consultoria UFC (CCUFC)
+    period: Fev 2025 – Presente
+    positions:
+      - role: Presidente
+        startDate: Nov 2025
+        current: true
+      - role: Consultor de Negócios
+        startDate: Abril 2025
+        current: false
+        endDate: Nov 2025
+      - role: Trainee
+        startDate: Fev 2025
+        current: false
+        endDate: Abril 2025
+    images: []
+    projectLink: estruturacao-e-lideranca-do-clube-de-consultoria-ufc
+  - organization: M7 Investimentos
+    period: Mar 2025 – Abr 2025
+    positions:
+      - role: Estagiário de Verão
+        startDate: Mar 2025
+        current: false
+        endDate: Abr 2025
+    images: []
+    projectLink: ''
+  - organization: Grupo de Engenharia Econômica da UFC (GEE)
+    period: Nov 2024  – Presente
+    positions:
+      - role: Gerente de Projetos
+        startDate: Nov 2025
+        current: true
+      - role: Analista
+        startDate: Nov 2024
+        current: false
+        endDate: Nov 2025
+    images: []
+    projectLink: ''
+  - organization: CEMP — Centro de Empreendedorismo da UFC
+    period: Ago 2024 – Mar 2025
+    positions:
+      - role: Analista de Projetos
+        startDate: Ago 2024
+        current: false
+        endDate: Mar 2025
+    images: []
+    projectLink: ''
+  - organization: Semana de Engenharia de Produção UFC (SEP)
+    period: Mar 2024 – Fev 2025
+    positions:
+      - role: Assessor de Eventos
+        startDate: Mar 2024
+        current: false
+        endDate: Fev 2025
+    images: []
+    projectLink: ''
+  - organization: Proativa Jr
+    period: Jan 2024 – Mai 2024
+    positions:
+      - role: Integrante
+        startDate: Jan 2024
+        current: false
+        endDate: Mai 2024
+    images: []
+    projectLink: ''
+certifications:
+  - name: Valuation e Modelagem Financeira — M&A na Prática
+  - name: Python para Mercado Financeiro — Trading Com Dados (TDC)
+    issuer: Trading Com Dados
+  - name: Excel do Básico ao Avançado
+    issuer: Michel Fabiano
+  - name: Investimento e Trading — Análise e Ativos de Curto Prazo
+    issuer: PUCRS Online
+education:
+  - degree: Bacharelado em Engenharia de Produção
+    institution: Universidade Federal do Ceará (UFC)
+    period: Fev 2024 – Jan 2029 (5º período)
+skills:
+  - group: Finanças Corporativas
+    items: Valuation, DCF, TIR, VPL, Análise de Crédito, M&A, Modelagem Financeira
+  - group: Consultoria & Estratégia
+    items: >-
+      Issue Trees, Lógica MECE, Frameworks de Consultoria, Case Interviews,
+      Business Sense
+  - group: Mercado de Capitais
+    items: >-
+      Renda Variável, Fundos de Investimento, FIDC, Wealth Management, Alocação
+      de Portfólio
+  - group: Ferramentas
+    items: >-
+      Excel Avançado, Python (Mercado Financeiro), PowerPoint for Finance,
+      Análise de Cenários
+  - group: Soft Skills
+    items: >-
+      Pensamento Estratégico, Resolução de Problemas, Comunicação Executiva,
+      Gestão de Equipes
+languages:
+  - language: Português
+    level: Nativo
+  - language: Inglês
+    level: Fluente (C2)
+  - language: Espanhol
+    level: Professional Working (B2)
+leadership: >
+  Presidente do Clube de Consultoria UFC (CCUFC) — bolsista selecionado por
+  desempenho e contribuição institucional; Assessor de Eventos na Semana de
+  Engenharia de Produção UFC (SEP), com evento para +250 participantes; Analista
+  de Projetos no CEMP-UFC com foco em capacitação de empreendedores locais;
+  Integrante da Proativa Jr (empresa júnior de Engenharia de Produção da UFC).
+availability:
+  visible: true
+  seeking: Estágio
+  hours: 30h semanais
+  schedule: Manhã e tarde

@@ -1,0 +1,84 @@
+---
+import '../styles/global.css'
+import Masthead from '../components/Masthead.astro'
+import Footer from '../components/Footer.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../keystatic.config'
+
+interface Props {
+  title: string
+  description?: string
+  ogImage?: string
+  article?: boolean
+}
+
+const { title, description = '// PREENCHER: descrição padrão do site', ogImage, article = false } = Astro.props
+
+const reader = createReader(process.cwd(), keystaticConfig)
+const settings = await reader.singletons.settings.read()
+const cv = await reader.singletons.cv.read()
+
+const siteTitle = `${title} — Lucas Brigido`
+const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://lucasbrigido.com')
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href={canonicalURL} />
+
+    <title>{siteTitle}</title>
+    <meta name="description" content={description} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:title" content={siteTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalURL} />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={siteTitle} />
+    <meta name="twitter:description" content={description} />
+    {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+    <!-- Favicon placeholder -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+
+  <body>
+    <Masthead editionLine={settings?.editionLine ?? 'FORTALEZA, CE • EDIÇÃO 2026'} />
+
+    <main>
+      <slot />
+    </main>
+
+    <Footer
+      whatsapp={settings?.whatsapp ?? undefined}
+      email={settings?.email ?? undefined}
+      linkedin={settings?.linkedin ?? undefined}
+      pdfFile={cv?.pdf || undefined}
+    />
+
+    <!-- Fade-in observer -->
+    <script>
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              e.target.classList.add('visible')
+              observer.unobserve(e.target)
+            }
+          })
+        },
+        { threshold: 0.1 }
+      )
+      document.querySelectorAll('.fade-in').forEach(el => observer.observe(el))
+    </script>
+  </body>
+</html>

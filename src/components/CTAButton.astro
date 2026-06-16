@@ -1,0 +1,23 @@
+---
+interface Props {
+  href: string
+  variant?: 'primary' | 'outline' | 'whatsapp'
+  target?: string
+  rel?: string
+  class?: string
+}
+
+const { href, variant = 'primary', target, rel, class: cls } = Astro.props
+
+const base = 'inline-flex items-center gap-2 font-ui font-medium text-sm px-5 py-2.5 rounded transition-all no-underline'
+
+const variants = {
+  primary: 'bg-blue-brand text-white hover:bg-blue-hover',
+  outline: 'border border-rule text-ink hover:border-blue-brand hover:text-blue-brand bg-transparent',
+  whatsapp: 'bg-[#25D366] text-white hover:bg-[#1EB859]',
+}
+---
+
+<a href={href} target={target} rel={rel} class:list={[base, variants[variant], cls]}>
+  <slot />
+</a>

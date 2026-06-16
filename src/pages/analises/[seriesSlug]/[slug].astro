@@ -1,0 +1,154 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../../layouts/BaseLayout.astro'
+import Eyebrow from '../../../components/Eyebrow.astro'
+import Byline from '../../../components/Byline.astro'
+import CTAButton from '../../../components/CTAButton.astro'
+import ArticleBody from '../../../components/ArticleBody.tsx'
+import AttachmentList from '../../../components/AttachmentList.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../../keystatic.config'
+
+export async function getStaticPaths() {
+  const reader = createReader(process.cwd(), keystaticConfig)
+  const allSubs = await reader.collections.subArticles.all()
+  return allSubs
+    .filter(s => s.entry.published && s.entry.series)
+    .map(s => ({
+      params: { seriesSlug: s.entry.series as string, slug: s.slug },
+    }))
+}
+
+const { seriesSlug, slug } = Astro.params
+const reader = createReader(process.cwd(), keystaticConfig)
+
+const sub = await reader.collections.subArticles.read(slug!)
+if (!sub || !sub.published) return Astro.redirect(`/analises/${seriesSlug}`, 302)
+
+const serie = await reader.collections.series.read(seriesSlug!)
+const settings = await reader.singletons.settings.read()
+const whatsapp = settings?.whatsapp ?? ''
+
+// Outros subartigos da mesma série (para navegação)
+const allSubs = await reader.collections.subArticles.all()
+const siblings = allSubs
+  .filter(s => s.entry.published && s.entry.series === seriesSlug && s.slug !== slug)
+  .sort((a, b) => (b.entry.date ?? '').localeCompare(a.entry.date ?? ''))
+
+const body = await sub.body()
+
+const wordCount = JSON.stringify(body).split(/\s+/).length
+const readingTime = Math.max(1, Math.ceil(wordCount / 200))
+
+const typeLabels: Record<string, string> = {
+  'resultado-trimestral': 'Resultado Trimestral',
+  'resultado-anual': 'Resultado Anual',
+  'valuation': 'Atualização de Valuation',
+  'evento': 'Evento Relevante',
+  'nota': 'Nota Rápida',
+  'outro': 'Análise',
+}
+
+function formatDate(d: string) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', {
+    day: '2-digit', month: 'long', year: 'numeric',
+  })
+}
+---
+
+<BaseLayout
+  title={`${sub.title} — ${serie?.title ?? seriesSlug}`}
+  description={sub.excerpt}
+  article={true}
+>
+  <!-- Breadcrumb -->
+  <div class="max-w-content mx-auto px-6 pt-8">
+    <nav class="font-mono text-xs text-muted flex items-center gap-2 flex-wrap">
+      <a href="/analises" class="hover:text-blue-brand no-underline transition-colors">Análises</a>
+      <span>›</span>
+      <a href={`/analises/${seriesSlug}`} class="hover:text-blue-brand no-underline transition-colors">
+        {serie?.title ?? seriesSlug}
+      </a>
+      <span>›</span>
+      <span class="text-ink">{sub.title}</span>
+    </nav>
+  </div>
+
+  <!-- Cabeçalho do subartigo -->
+  <header class="max-w-article mx-auto px-6 pt-6 pb-8">
+    <!-- Kicker com série + tipo -->
+    <div class="flex flex-wrap items-center gap-3 mb-3">
+      <Eyebrow label={typeLabels[sub.type] ?? sub.type} color="blue" />
+      {serie?.ticker && (
+        <span class="font-mono text-xs bg-navy text-white px-2 py-0.5 rounded">
+          {serie.ticker}
+        </span>
+      )}
+    </div>
+
+    <h1 class="font-display text-4xl md:text-5xl leading-tight mb-4">{sub.title}</h1>
+    <p class="font-body text-xl text-muted leading-relaxed mb-6">{sub.excerpt}</p>
+    <Byline date={sub.date ?? ''} readingTime={readingTime} />
+  </header>
+
+  <div class="rule max-w-article mx-auto px-6"></div>
+
+  <!-- Corpo do subartigo -->
+  <div class="max-w-article mx-auto px-6 py-10">
+    <ArticleBody document={body} />
+  </div>
+
+  {sub.attachments && sub.attachments.length > 0 && (
+    <div class="max-w-article mx-auto px-6">
+      <AttachmentList attachments={sub.attachments} />
+    </div>
+  )}
+
+  <div class="rule max-w-article mx-auto px-6"></div>
+
+  <!-- Navegação: outros subartigos da mesma série -->
+  <footer class="max-w-content mx-auto px-6 py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <!-- Voltar / CTA -->
+      <div class="lg:col-span-1">
+        <a href={`/analises/${seriesSlug}`} class="font-ui text-sm text-blue-brand hover:text-blue-hover no-underline block mb-6">
+          ← Voltar para {serie?.title ?? 'a série'}
+        </a>
+        {whatsapp && (
+          <div class="bg-navy text-white rounded p-5">
+            <p class="font-ui text-sm font-medium mb-3">Quer discutir esta análise?</p>
+            <CTAButton href={`https://wa.me/${whatsapp}`} variant="whatsapp" target="_blank" rel="noopener noreferrer" class="text-sm">
+              WhatsApp →
+            </CTAButton>
+          </div>
+        )}
+      </div>
+
+      <!-- Outras análises da série -->
+      {siblings.length > 0 && (
+        <div class="lg:col-span-2">
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-4">
+            Outras análises de {serie?.title ?? seriesSlug}
+          </p>
+          <div class="space-y-3">
+            {siblings.slice(0, 4).map(s => (
+              <a
+                href={`/analises/${seriesSlug}/${s.slug}`}
+                class="no-underline group block border border-rule rounded p-4 hover:border-blue-brand/40 transition-colors"
+              >
+                <span class="font-mono text-[10px] text-muted block mb-0.5">
+                  {typeLabels[s.entry.type] ?? s.entry.type}
+                  {s.entry.date && ` · ${formatDate(s.entry.date)}`}
+                </span>
+                <span class="font-ui text-sm text-ink group-hover:text-blue-brand transition-colors">
+                  {s.entry.title}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </footer>
+</BaseLayout>

@@ -1,0 +1,229 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import ProjectCard from '../../components/ProjectCard.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+const reader = createReader(process.cwd(), keystaticConfig)
+
+const allFolders  = await reader.collections.projectFolders.all()
+const allProjects = await reader.collections.projects.all()
+
+const folders = allFolders.sort((a, b) => (a.entry.order ?? 99) - (b.entry.order ?? 99))
+
+function projectsInFolder(folderSlug: string) {
+  return allProjects
+    .filter(p => p.entry.folder === folderSlug)
+    .sort((a, b) => (a.entry.order ?? 99) - (b.entry.order ?? 99))
+}
+
+const unfoldered = allProjects
+  .filter(p => !p.entry.folder)
+  .sort((a, b) => (a.entry.order ?? 99) - (b.entry.order ?? 99))
+
+// Âncoras para o nav: pastas com projetos + sem pasta se houver
+const anchors = [
+  ...folders
+    .filter(f => projectsInFolder(f.slug).length > 0)
+    .map(f => ({ id: `pasta-${f.slug}`, label: f.entry.name })),
+  ...(unfoldered.length > 0 ? [{ id: 'sem-pasta', label: 'Sem pasta' }] : []),
+]
+---
+
+<BaseLayout
+  title="Projetos"
+  description="Modelos financeiros, análises e materiais desenvolvidos por Lucas Brígido — organizados por tema."
+>
+  <div class="max-w-content mx-auto px-6 py-12">
+
+    <!-- Cabeçalho -->
+    <div class="max-w-article mb-6">
+      <Eyebrow label="Portfólio" color="blue" />
+      <h1 class="font-display text-5xl mt-3 mb-2">Projetos</h1>
+      <p class="font-body text-muted text-lg leading-relaxed">
+        Materiais que desenvolvi para me aprimorar e que podem ser usados no trabalho —
+        mostram como penso e o que consigo entregar.
+      </p>
+    </div>
+
+    <!-- Âncoras de navegação rápida -->
+    {anchors.length > 0 && (
+      <nav class="mb-8 flex flex-wrap items-center gap-x-1 gap-y-1" aria-label="Pastas">
+        <span class="font-mono text-[10px] uppercase tracking-widest text-muted mr-2">Pastas:</span>
+        {anchors.map(a => (
+          <a
+            href={`#${a.id}`}
+            class="font-mono text-[10px] uppercase tracking-wide text-muted hover:text-blue-brand no-underline border border-rule hover:border-blue-brand/40 rounded px-2 py-0.5 transition-colors"
+          >
+            {a.label}
+          </a>
+        ))}
+      </nav>
+    )}
+
+    <div class="rule mb-8"></div>
+
+    {anchors.length === 0 ? (
+      <p class="font-body text-muted text-center py-16">
+        Nenhum projeto publicado ainda.
+      </p>
+    ) : (
+      <div class="space-y-3">
+
+        {/* ── Pastas com gaveta ── */}
+        {folders.map(folder => {
+          const projects = projectsInFolder(folder.slug)
+          if (projects.length === 0) return null
+          return (
+            <div id={`pasta-${folder.slug}`} class="folder-accordion border border-rule rounded overflow-hidden fade-in">
+
+              {/* Trigger */}
+              <button
+                type="button"
+                class="folder-trigger w-full flex items-center justify-between gap-4 px-5 py-4 hover:bg-rule/20 transition-colors text-left"
+                aria-expanded="false"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-baseline gap-3">
+                      <span class="font-display text-xl leading-snug">{folder.entry.name}</span>
+                      <span class="font-mono text-xs text-muted">
+                        {projects.length} {projects.length === 1 ? 'projeto' : 'projetos'}
+                      </span>
+                    </div>
+                    {folder.entry.description && (
+                      <p class="font-body text-sm text-muted leading-snug mt-0.5 truncate">
+                        {folder.entry.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <svg class="folder-chevron w-4 h-4 text-muted shrink-0 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"/>
+                </svg>
+              </button>
+
+              {/* Conteúdo colapsável */}
+              <div class="folder-content" style="height:0;overflow:hidden;transition:height 0.32s ease">
+                <div class="border-t border-rule px-5 py-6">
+                  {folder.entry.description && (
+                    <p class="font-body text-muted text-base leading-relaxed mb-5">
+                      {folder.entry.description}
+                    </p>
+                  )}
+                  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {projects.map(p => (
+                      <ProjectCard
+                        slug={p.slug}
+                        title={p.entry.title}
+                        category={p.entry.category}
+                        description={p.entry.description}
+                        tags={p.entry.tags}
+                        link={p.entry.link}
+                        image={p.entry.image}
+                        attachments={p.entry.attachments}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          )
+        })}
+
+        {/* ── Sem pasta (sem label de seção) ── */}
+        {unfoldered.length > 0 && (
+          <div id="sem-pasta" class="folder-accordion border border-rule rounded overflow-hidden fade-in">
+            <button
+              type="button"
+              class="folder-trigger w-full flex items-center justify-between gap-4 px-5 py-4 hover:bg-rule/20 transition-colors text-left"
+              aria-expanded="false"
+            >
+              <div class="flex items-center gap-3">
+                <svg class="w-4 h-4 text-muted shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+                <div>
+                  <span class="font-display text-xl text-muted">Sem pasta</span>
+                  <span class="font-mono text-xs text-muted ml-3">
+                    {unfoldered.length} {unfoldered.length === 1 ? 'projeto' : 'projetos'}
+                  </span>
+                </div>
+              </div>
+              <svg class="folder-chevron w-4 h-4 text-muted shrink-0 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </button>
+            <div class="folder-content" style="height:0;overflow:hidden;transition:height 0.32s ease">
+              <div class="border-t border-rule px-5 py-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {unfoldered.map(p => (
+                    <ProjectCard
+                      slug={p.slug}
+                      title={p.entry.title}
+                      category={p.entry.category}
+                      description={p.entry.description}
+                      tags={p.entry.tags}
+                      link={p.entry.link}
+                      image={p.entry.image}
+                      attachments={p.entry.attachments}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+    )}
+
+  </div>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.folder-accordion').forEach(acc => {
+    const trigger = acc.querySelector<HTMLButtonElement>('.folder-trigger')!
+    const content = acc.querySelector<HTMLElement>('.folder-content')!
+    const chevron = acc.querySelector<SVGElement>('.folder-chevron')!
+
+    trigger.addEventListener('click', () => {
+      const isOpen = trigger.getAttribute('aria-expanded') === 'true'
+      if (isOpen) {
+        content.style.height = content.scrollHeight + 'px'
+        requestAnimationFrame(() => { content.style.height = '0' })
+        trigger.setAttribute('aria-expanded', 'false')
+        chevron.style.transform = ''
+      } else {
+        content.style.height = content.scrollHeight + 'px'
+        content.addEventListener('transitionend', () => {
+          if (trigger.getAttribute('aria-expanded') === 'true') content.style.height = 'auto'
+        }, { once: true })
+        trigger.setAttribute('aria-expanded', 'true')
+        chevron.style.transform = 'rotate(180deg)'
+      }
+    })
+  })
+
+  // Se a URL tiver âncora, abre a pasta correspondente ao carregar
+  const hash = window.location.hash
+  if (hash) {
+    const target = document.querySelector<HTMLElement>(hash)
+    if (target?.classList.contains('folder-accordion')) {
+      const trigger = target.querySelector<HTMLButtonElement>('.folder-trigger')!
+      const content = target.querySelector<HTMLElement>('.folder-content')!
+      const chevron = target.querySelector<SVGElement>('.folder-chevron')!
+      content.style.height = content.scrollHeight + 'px'
+      content.addEventListener('transitionend', () => { content.style.height = 'auto' }, { once: true })
+      trigger.setAttribute('aria-expanded', 'true')
+      chevron.style.transform = 'rotate(180deg)'
+    }
+  }
+</script>

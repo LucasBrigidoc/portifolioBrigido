@@ -1,0 +1,115 @@
+---
+interface Props {
+  whatsapp?: string
+  email?: string
+  linkedin?: string
+  pdfFile?: string
+}
+
+const { whatsapp, email, linkedin, pdfFile } = Astro.props
+---
+
+<footer class="bg-navy text-white mt-20">
+  <div class="max-w-content mx-auto px-6 py-10">
+    <div class="rule border-white/10 mb-8"></div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Marca -->
+      <div>
+        <p class="font-display text-xl mb-2">Lucas Brígido</p>
+        <p class="font-mono text-xs text-white/50 uppercase tracking-widest">
+          Engenharia de Produção · UFC<br/>
+          Corporate Finance · M&A · Valuation
+        </p>
+      </div>
+
+      <!-- Navegação -->
+      <div>
+        <p class="font-ui text-xs uppercase tracking-widest text-white/40 mb-3">Navegação</p>
+        <ul class="space-y-2">
+          {[
+            ['/sobre', 'Sobre / CV'],
+            ['/projetos', 'Projetos'],
+            ['/blog', 'Blog'],
+            ['/analises', 'Análises'],
+            ['/contato', 'Contato'],
+          ].map(([href, label]) => (
+            <li>
+              <a href={href} class="font-ui text-sm text-white/70 hover:text-white no-underline transition-colors">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <!-- Contato + Download CV -->
+      <div>
+        <p class="font-ui text-xs uppercase tracking-widest text-white/40 mb-3">Contato</p>
+        <ul class="space-y-2">
+          {whatsapp && (
+            <li>
+              <a
+                href={`https://wa.me/${whatsapp}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ui text-sm text-white/70 hover:text-accent no-underline transition-colors"
+              >
+                WhatsApp
+              </a>
+            </li>
+          )}
+          {email && (
+            <li>
+              <a
+                href={`mailto:${email}`}
+                class="font-ui text-sm text-white/70 hover:text-accent no-underline transition-colors"
+              >
+                {email}
+              </a>
+            </li>
+          )}
+          {linkedin && (
+            <li>
+              <a
+                href={linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="font-ui text-sm text-white/70 hover:text-accent no-underline transition-colors"
+              >
+                LinkedIn
+              </a>
+            </li>
+          )}
+          {pdfFile && (
+            <li class="pt-1">
+              <a
+                href={`/files/${pdfFile}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 font-ui text-sm text-white/70 hover:text-accent no-underline transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="12" y1="18" x2="12" y2="12"/>
+                  <line x1="9" y1="15" x2="15" y2="15"/>
+                </svg>
+                Baixar CV (PDF)
+              </a>
+            </li>
+          )}
+        </ul>
+      </div>
+    </div>
+
+    <div class="rule border-white/10 mt-8 pt-6 flex justify-between items-center">
+      <p class="font-mono text-xs text-white/30">
+        © {new Date().getFullYear()} Lucas Brígido. Todos os direitos reservados.
+      </p>
+      <a href="/keystatic" class="font-mono text-[10px] text-white/20 hover:text-white/40 no-underline transition-colors">
+        painel
+      </a>
+    </div>
+  </div>
+</footer>

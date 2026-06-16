@@ -1,0 +1,513 @@
+---
+export const prerender = true
+
+import BaseLayout from '../layouts/BaseLayout.astro'
+import Eyebrow from '../components/Eyebrow.astro'
+import CTAButton from '../components/CTAButton.astro'
+import ArticleBody from '../components/ArticleBody.tsx'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../keystatic.config'
+
+const reader = createReader(process.cwd(), keystaticConfig)
+const cv       = await reader.singletons.cv.read()
+const settings = await reader.singletons.settings.read()
+
+const availability   = cv?.availability   ?? null
+const summary        = cv?.summary        ?? ''
+const education      = cv?.education      ?? []
+
+// Pré-processa experience: aguarda os campos document e computa período de cada cargo
+const experience = await Promise.all(
+  (cv?.experience ?? []).map(async (exp) => ({
+    ...exp,
+    positions: await Promise.all(
+      (exp.positions ?? []).map(async (pos) => {
+        const routineDoc = await pos.routine()
+        const resultsDoc = await pos.results()
+        const displayPeriod = pos.startDate
+          ? `${pos.startDate} – ${pos.current ? 'Atualmente' : (pos.endDate || '')}`
+          : null
+        return { ...pos, routineDoc, resultsDoc, displayPeriod }
+      })
+    ),
+  }))
+)
+const certifications = cv?.certifications ?? []
+const skills         = cv?.skills         ?? []
+const languages      = cv?.languages      ?? []
+const leadership     = cv?.leadership     ?? ''
+const pdfFile        = cv?.pdf            ?? null
+const whatsapp       = settings?.whatsapp ?? ''
+---
+
+<BaseLayout
+  title="Sobre"
+  description="Currículo de Lucas Araújo Brígido Cardoso — Eng. de Produção UFC, Corporate Finance, Valuation e M&A."
+>
+<div class="max-w-content mx-auto px-6 py-12">
+
+  <!-- ── Cabeçalho ──────────────────────────────────────────────────── -->
+  <div class="max-w-article mb-8">
+    <Eyebrow label="Currículo & Perfil" color="blue" />
+    <h1 class="font-display text-5xl mt-3 mb-1">Lucas Araújo Brígido Cardoso</h1>
+    <p class="font-mono text-xs text-muted uppercase tracking-widest mb-6">
+      Engenharia de Produção · UFC · Corporate Finance · Valuation · M&A
+    </p>
+    <div class="flex flex-wrap gap-3">
+      {pdfFile && (
+        <CTAButton href={`/files/${pdfFile}`} variant="primary" target="_blank">↓ Baixar CV (PDF)</CTAButton>
+      )}
+      {whatsapp && (
+        <CTAButton href={`https://wa.me/${whatsapp}`} variant="whatsapp" target="_blank" rel="noopener noreferrer">
+          WhatsApp
+        </CTAButton>
+      )}
+      {settings?.linkedin && (
+        <CTAButton href={settings.linkedin} variant="outline" target="_blank" rel="noopener noreferrer">
+          LinkedIn →
+        </CTAButton>
+      )}
+    </div>
+  </div>
+
+  <!-- Disponibilidade -->
+  {availability?.visible && (
+    <div class="mb-8 inline-flex flex-wrap items-center gap-4 bg-paper border border-rule rounded-lg px-5 py-4 fade-in">
+      <!-- Dot pulsante -->
+      <span class="relative flex h-2.5 w-2.5 shrink-0">
+        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-60"></span>
+        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500"></span>
+      </span>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span class="font-ui text-sm font-semibold text-ink">
+          Disponível para {availability.seeking}
+        </span>
+
+        <span class="hidden sm:block text-rule">|</span>
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {availability.hours && (
+            <span class="inline-flex items-center gap-1 font-mono text-xs text-muted">
+              <!-- Ícone clock -->
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {availability.hours}
+            </span>
+          )}
+          {availability.schedule && (
+            <span class="inline-flex items-center gap-1 font-mono text-xs text-muted">
+              <!-- Ícone sun/schedule -->
+              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+              {availability.schedule}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {availability.note && (
+        <p class="w-full font-mono text-xs text-muted mt-1">{availability.note}</p>
+      )}
+    </div>
+  )}
+
+  <!-- Navegação rápida -->
+  <nav class="mb-8 flex flex-wrap items-center gap-x-1 gap-y-1" aria-label="Nesta página">
+    <span class="font-mono text-[10px] uppercase tracking-widest text-muted mr-2">Nesta página:</span>
+    {[
+      summary                    && { id: 'resumo',         label: 'Resumo' },
+      education.length > 0       && { id: 'formacao',       label: 'Formação' },
+      certifications.length > 0  && { id: 'certificacoes',  label: 'Certificações' },
+      experience.length > 0      && { id: 'experiencia',    label: 'Experiência' },
+      leadership                 && { id: 'lideranca',      label: 'Liderança' },
+      skills.length > 0          && { id: 'competencias',   label: 'Competências' },
+      languages.length > 0       && { id: 'idiomas',        label: 'Idiomas' },
+    ].filter(Boolean).map((item: any) => (
+      <a
+        href={`#${item.id}`}
+        class="font-mono text-[10px] uppercase tracking-wide text-muted hover:text-blue-brand no-underline border border-rule hover:border-blue-brand/40 rounded px-2 py-0.5 transition-colors"
+      >
+        {item.label}
+      </a>
+    ))}
+  </nav>
+
+  <div class="rule mb-10"></div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-12">
+
+    <!-- ── Coluna principal ───────────────────────────────────────────── -->
+    <div class="lg:col-span-2 space-y-12">
+
+      <!-- Resumo -->
+      {summary && (
+        <section id="resumo" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <Eyebrow label="Resumo Profissional" />
+          </div>
+          <div class="rule mb-4"></div>
+          <p class="font-body text-lg leading-relaxed">{summary}</p>
+        </section>
+      )}
+
+      <!-- Formação Acadêmica -->
+      {education.length > 0 && (
+        <section id="formacao" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            <Eyebrow label="Formação Acadêmica" />
+          </div>
+          <div class="rule mb-5"></div>
+          <div class="space-y-4">
+            {education.map(edu => (
+              <div class="flex flex-col md:flex-row md:justify-between md:items-start gap-1">
+                <div>
+                  <h3 class="font-display text-xl">{edu.degree}</h3>
+                  <p class="font-ui text-sm font-semibold text-blue-brand">{edu.institution}</p>
+                </div>
+                <span class="font-mono text-xs text-muted uppercase tracking-wide whitespace-nowrap">{edu.period}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Cursos & Certificações -->
+      {certifications.length > 0 && (
+        <section id="certificacoes" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <!-- Ícone: certificado / medalha -->
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            <Eyebrow label="Cursos & Certificações" />
+          </div>
+          <div class="rule mb-5"></div>
+          <ul class="space-y-3">
+            {certifications.map(cert => (
+              <li class="flex items-start justify-between gap-4">
+                <div class="flex items-start gap-2 min-w-0">
+                  <span class="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-brand shrink-0"></span>
+                  <div>
+                    {cert.credential ? (
+                      <a href={cert.credential} target="_blank" rel="noopener noreferrer"
+                         class="font-ui text-sm font-medium text-ink hover:text-blue-brand transition-colors no-underline">
+                        {cert.name}
+                      </a>
+                    ) : (
+                      <span class="font-ui text-sm font-medium text-ink">{cert.name}</span>
+                    )}
+                    {cert.issuer && (
+                      <span class="font-mono text-xs text-muted block">{cert.issuer}</span>
+                    )}
+                    {cert.description && (
+                      <span class="font-body text-xs text-muted block mt-0.5 leading-relaxed">{cert.description}</span>
+                    )}
+                  </div>
+                </div>
+                {cert.year && (
+                  <span class="font-mono text-xs text-muted whitespace-nowrap shrink-0">{cert.year}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <!-- Experiência Profissional — gavetas animadas -->
+      {experience.length > 0 && (
+        <section id="experiencia" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+            <Eyebrow label="Experiência Profissional" />
+          </div>
+          <div class="rule mb-5"></div>
+
+          <div class="space-y-3" id="experience-list">
+            {experience.map((exp) => {
+              const positions = exp.positions ?? []
+              /* Progressão de cargos: do mais antigo ao mais recente para o header */
+              const progression = [...positions].reverse()
+              const latestRole  = positions[0]?.role ?? ''
+              return (
+                <div class="exp-accordion border border-rule rounded overflow-hidden">
+
+                  {/* ── Trigger / cabeçalho da gaveta ── */}
+                  <button
+                    type="button"
+                    class="exp-trigger w-full flex items-start justify-between gap-4 px-5 py-4 hover:bg-rule/30 transition-colors text-left"
+                    aria-expanded="false"
+                  >
+                    <div class="flex items-start gap-3 min-w-0 flex-1">
+                      {/* Logo */}
+                      {exp.logo ? (
+                        <img
+                          src={exp.logo}
+                          alt={`Logo ${exp.organization}`}
+                          class="w-10 h-10 rounded object-contain border border-rule bg-white shrink-0 mt-0.5"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div class="w-10 h-10 rounded border border-rule bg-rule/40 shrink-0 mt-0.5 flex items-center justify-center">
+                          <svg class="w-5 h-5 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+                        </div>
+                      )}
+
+                      <div class="min-w-0">
+                        {/* Progressão de cargos */}
+                        <div class="flex flex-wrap items-center gap-1 mb-1">
+                          {progression.map((p, i) => (
+                            <span class:list={[
+                              'font-ui text-sm leading-snug',
+                              i === progression.length - 1 ? 'font-semibold text-ink' : 'text-muted'
+                            ]}>
+                              {p.role}{i < progression.length - 1 ? ' →' : ''}
+                            </span>
+                          ))}
+                        </div>
+
+                        {/* Empresa + LinkedIn + período */}
+                        <div class="flex flex-wrap items-center gap-1.5">
+                          <span class="font-ui text-sm font-semibold text-blue-brand">{exp.organization}</span>
+                          {exp.companyLinkedin && (
+                            <a
+                              href={exp.companyLinkedin}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onclick="event.stopPropagation()"
+                              title={`LinkedIn — ${exp.organization}`}
+                              class="text-muted hover:text-blue-brand transition-colors"
+                            >
+                              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                            </a>
+                          )}
+                          {exp.period && (
+                            <>
+                              <span class="text-rule text-xs">·</span>
+                              <span class="font-mono text-xs text-muted">{exp.period}</span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Chevron */}
+                    <svg class="exp-chevron w-4 h-4 text-muted shrink-0 mt-1 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                  </button>
+
+                  {/* ── Conteúdo expansível ── */}
+                  <div class="exp-content" style="height:0;overflow:hidden;transition:height 0.32s ease">
+                    <div class="border-t border-rule px-5 pt-5 pb-6">
+
+                      {/* Timeline de cargos */}
+                      <div class="space-y-6">
+                        {positions.map((pos, i) => (
+                          <div class:list={[
+                            'pl-4 border-l-2',
+                            i === 0 ? 'border-blue-brand' : 'border-rule'
+                          ]}>
+                            <div class="flex flex-wrap items-center gap-2 mb-2">
+                              {i === 0 && (
+                                <span class="font-mono text-[10px] bg-blue-brand text-white px-2 py-0.5 rounded uppercase tracking-wide">
+                                  {exp.period?.toLowerCase().includes('presente') || !exp.period ? 'Atual' : 'Último cargo'}
+                                </span>
+                              )}
+                              <span class="font-display text-lg leading-snug">{pos.role}</span>
+                              {pos.displayPeriod && (
+                                <span class="font-mono text-xs text-muted">{pos.displayPeriod}</span>
+                              )}
+                            </div>
+
+                            {pos.routineDoc && pos.routineDoc.length > 0 && (
+                              <div class="mb-3">
+                                <p class="font-mono text-[10px] uppercase tracking-widest text-muted mb-1">Rotina</p>
+                                <div class="cv-rich-content">
+                                  <ArticleBody document={pos.routineDoc} noDrop />
+                                </div>
+                              </div>
+                            )}
+
+                            {pos.resultsDoc && pos.resultsDoc.length > 0 && (
+                              <div>
+                                <p class="font-mono text-[10px] uppercase tracking-widest text-blue-brand mb-1">Resultados</p>
+                                <div class="cv-rich-content">
+                                  <ArticleBody document={pos.resultsDoc} noDrop />
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Galeria de imagens */}
+                      {exp.images && exp.images.length > 0 && (
+                        <div class="flex flex-wrap gap-2 mt-5">
+                          {exp.images.map((img: string) => img && (
+                            <a href={img} target="_blank" rel="noopener noreferrer">
+                              <img
+                                src={img}
+                                alt=""
+                                class="h-20 w-auto rounded border border-rule object-cover hover:border-blue-brand/50 transition-colors cursor-zoom-in"
+                                loading="lazy"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Projeto relacionado */}
+                      {exp.projectLink && (
+                        <a
+                          href={`/projetos#pasta-${exp.projectLink}`}
+                          class="inline-flex items-center gap-1.5 font-mono text-xs text-blue-brand hover:text-blue-hover no-underline transition-colors mt-4"
+                        >
+                          <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                          Ver projetos relacionados
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                </div>
+              )
+            })}
+          </div>
+        </section>
+      )}
+
+      <!-- Liderança & Atividades -->
+      {leadership && (
+        <section id="lideranca" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            <Eyebrow label="Liderança & Atividades" />
+          </div>
+          <div class="rule mb-4"></div>
+          <p class="font-body text-base leading-relaxed">{leadership}</p>
+        </section>
+      )}
+
+    </div>
+
+    <!-- ── Sidebar ─────────────────────────────────────────────────────── -->
+    <aside class="space-y-10">
+
+      <!-- Competências -->
+      {skills.length > 0 && (
+        <section id="competencias" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <Eyebrow label="Competências" />
+          </div>
+          <div class="rule mb-4"></div>
+          <div class="space-y-5">
+            {skills.map(sg => (
+              <div>
+                <p class="font-ui text-xs font-semibold uppercase tracking-widest text-ink mb-2">{sg.group}</p>
+                <div class="flex flex-wrap gap-1.5">
+                  {sg.items.split(',').map((item: string) => (
+                    <span class="font-mono text-[10px] uppercase tracking-wide bg-rule/60 text-muted px-2 py-0.5 rounded hover:bg-blue-brand/10 hover:text-blue-brand transition-colors">
+                      {item.trim()}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <!-- Idiomas -->
+      {languages.length > 0 && (
+        <section id="idiomas" class="fade-in">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <Eyebrow label="Idiomas" />
+          </div>
+          <div class="rule mb-4"></div>
+          <ul class="space-y-3">
+            {languages.map(lang => (
+              <li class="flex justify-between items-center">
+                <span class="font-ui text-sm">{lang.language}</span>
+                <span class="font-mono text-xs text-muted">{lang.level}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <!-- Contato rápido -->
+      <section class="fade-in border border-rule rounded p-5 space-y-3">
+        <div class="flex items-center gap-2 mb-1">
+          <svg class="w-4 h-4 text-blue-brand shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <Eyebrow label="Contato" />
+        </div>
+        {settings?.email && (
+          <a href={`mailto:${settings.email}`} class="font-ui text-sm text-blue-brand hover:text-blue-hover no-underline block transition-colors">{settings.email}</a>
+        )}
+        {settings?.linkedin && (
+          <a href={settings.linkedin} target="_blank" rel="noopener noreferrer" class="font-ui text-sm text-blue-brand hover:text-blue-hover no-underline block transition-colors">LinkedIn →</a>
+        )}
+      </section>
+
+      <!-- Download PDF -->
+      {pdfFile && (
+        <section class="fade-in bg-navy text-white rounded p-5">
+          <div class="flex items-center gap-2 mb-3">
+            <svg class="w-4 h-4 text-accent shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+            <p class="font-ui text-sm font-medium">Currículo em PDF</p>
+          </div>
+          <CTAButton href={`/files/${pdfFile}`} variant="outline" target="_blank" class="border-white/30 text-white hover:border-white text-sm w-full justify-center">↓ Download PDF</CTAButton>
+        </section>
+      )}
+    </aside>
+
+  </div>
+
+  <!-- CTA final -->
+  {whatsapp && (
+    <div class="rule mt-14 pt-10 text-center fade-in">
+      <p class="font-body text-lg text-muted mb-4">Interessado em conversar sobre oportunidades?</p>
+      <CTAButton href={`https://wa.me/${whatsapp}`} variant="whatsapp" target="_blank" rel="noopener noreferrer">
+        Enviar mensagem no WhatsApp
+      </CTAButton>
+    </div>
+  )}
+
+</div>
+</BaseLayout>
+
+<script>
+  /* ── Accordion animado ───────────────────────────────────────── */
+  document.querySelectorAll<HTMLElement>('.exp-accordion').forEach(acc => {
+    const trigger  = acc.querySelector<HTMLButtonElement>('.exp-trigger')!
+    const content  = acc.querySelector<HTMLElement>('.exp-content')!
+    const chevron  = acc.querySelector<SVGElement>('.exp-chevron')!
+
+    trigger.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) return   // não fechar ao clicar em link
+
+      const isOpen = trigger.getAttribute('aria-expanded') === 'true'
+
+      if (isOpen) {
+        // Fecha: fixa altura atual → anima para 0
+        content.style.height = content.scrollHeight + 'px'
+        requestAnimationFrame(() => {
+          content.style.height = '0'
+        })
+        trigger.setAttribute('aria-expanded', 'false')
+        chevron.style.transform = ''
+      } else {
+        // Abre: anima para scrollHeight → libera para 'auto' após
+        content.style.height = content.scrollHeight + 'px'
+        content.addEventListener('transitionend', () => {
+          if (trigger.getAttribute('aria-expanded') === 'true') {
+            content.style.height = 'auto'
+          }
+        }, { once: true })
+        trigger.setAttribute('aria-expanded', 'true')
+        chevron.style.transform = 'rotate(180deg)'
+      }
+    })
+  })
+</script>

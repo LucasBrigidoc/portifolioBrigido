@@ -1,0 +1,236 @@
+@import url('https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Spectral:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-paper text-ink font-body;
+    font-size: 18px;
+    scroll-behavior: smooth;
+    scroll-padding-top: 96px; /* compensa a altura do masthead fixo */
+  }
+
+  body {
+    @apply min-h-screen;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display leading-tight;
+  }
+
+  a {
+    @apply text-blue-brand underline underline-offset-2 decoration-blue-brand/40 transition-colors;
+  }
+
+  a:hover {
+    @apply text-blue-hover decoration-blue-hover;
+  }
+}
+
+@layer components {
+  /* Fio editorial */
+  .rule {
+    @apply border-t border-rule;
+  }
+
+  /* Drop cap no primeiro parágrafo */
+  .drop-cap > p:first-of-type::first-letter {
+    font-family: 'Libre Caslon Display', Georgia, serif;
+    font-size: 4rem;
+    line-height: 0.8;
+    float: left;
+    margin-right: 0.1em;
+    margin-top: 0.08em;
+    color: #14181F;
+  }
+
+  /* Kicker / eyebrow */
+  .kicker {
+    @apply font-mono text-xs uppercase tracking-widest text-muted;
+  }
+
+  .kicker-blue {
+    @apply font-mono text-xs uppercase tracking-widest text-blue-brand;
+  }
+
+  /* Prose do artigo */
+  .article-body {
+    @apply font-body text-ink leading-relaxed;
+    font-size: 1.1rem;
+  }
+
+  .article-body h2 {
+    @apply font-display text-2xl mt-10 mb-4 text-ink;
+  }
+
+  .article-body h3 {
+    @apply font-display text-xl mt-8 mb-3 text-ink;
+  }
+
+  .article-body p {
+    @apply mb-5;
+  }
+
+  .article-body blockquote {
+    @apply border-l-4 border-blue-brand pl-5 italic text-muted my-6;
+  }
+
+  .article-body ul, .article-body ol {
+    @apply pl-6 mb-5 space-y-1;
+  }
+
+  .article-body ul {
+    @apply list-disc;
+  }
+
+  .article-body ol {
+    @apply list-decimal;
+  }
+
+  .article-body table {
+    @apply w-full border-collapse text-sm my-6;
+  }
+
+  .article-body th {
+    @apply bg-navy text-white font-ui text-left px-4 py-2 text-xs uppercase tracking-wide;
+  }
+
+  .article-body td {
+    @apply border border-rule px-4 py-2;
+  }
+
+  .article-body tr:nth-child(even) td {
+    @apply bg-rule/30;
+  }
+
+  .article-body code {
+    @apply font-mono text-sm bg-rule/50 px-1 rounded;
+  }
+
+  .article-body pre {
+    @apply font-mono text-sm bg-ink text-paper p-4 rounded overflow-x-auto my-6;
+  }
+
+  .article-body pre code {
+    @apply bg-transparent p-0;
+  }
+
+  /* ─── ArticleBody dentro do CV (tamanho reduzido, sem drop-cap) ──────────── */
+
+  .cv-rich-content .article-body {
+    font-size: 0.875rem;
+    @apply text-muted;
+  }
+
+  .cv-rich-content .article-body h2 { font-size: 0.95rem; margin-top: 0.75rem; margin-bottom: 0.25rem; }
+  .cv-rich-content .article-body h3 { font-size: 0.875rem; margin-top: 0.5rem; margin-bottom: 0.25rem; }
+  .cv-rich-content .article-body p  { margin-bottom: 0.4rem; }
+  .cv-rich-content .article-body ul,
+  .cv-rich-content .article-body ol { margin-bottom: 0.4rem; padding-left: 1.25rem; }
+  .cv-rich-content .article-body blockquote { @apply text-xs; padding-left: 0.75rem; }
+  .cv-rich-content .callout { font-size: 0.8rem; padding: 8px 12px; margin: 0.5rem 0; }
+  .cv-rich-content .metrics-grid { gap: 8px; margin: 0.5rem 0; }
+  .cv-rich-content .metric-value { font-size: 1.1rem; }
+
+  /* ─── Callout (caixa de destaque) ─────────────────────────────────────────── */
+
+  .callout {
+    border-left: 4px solid transparent;
+    padding: 14px 18px;
+    border-radius: 0 6px 6px 0;
+    margin: 1.75rem 0;
+    font-size: 1rem;
+  }
+
+  .callout-info    { border-color: #1F5AE0; background: #eff6ff; }
+  .callout-warning { border-color: #d97706; background: #fffbeb; }
+  .callout-success { border-color: #16a34a; background: #f0fdf4; }
+  .callout-danger  { border-color: #dc2626; background: #fef2f2; }
+  .callout-neutral { border-color: #9ca3af; background: #f9fafb; }
+
+  .callout .callout-title {
+    @apply font-ui font-semibold text-sm uppercase tracking-wide mb-1.5;
+    margin-top: 0;
+  }
+
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* ─── Marca-texto inline ───────────────────────────────────────────────────── */
+
+  mark.highlight-yellow { background: #fef08a; color: inherit; padding: 1px 3px; border-radius: 2px; }
+  mark.highlight-green  { background: #bbf7d0; color: inherit; padding: 1px 3px; border-radius: 2px; }
+  mark.highlight-blue   { background: #bfdbfe; color: inherit; padding: 1px 3px; border-radius: 2px; }
+  mark.highlight-red    { background: #fecaca; color: inherit; padding: 1px 3px; border-radius: 2px; }
+  mark.highlight-orange { background: #fed7aa; color: inherit; padding: 1px 3px; border-radius: 2px; }
+
+  /* ─── Grade de métricas financeiras ───────────────────────────────────────── */
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 12px;
+    margin: 1.75rem 0;
+  }
+
+  .metric-card {
+    @apply bg-white border border-rule rounded-lg;
+    padding: 14px 16px;
+  }
+
+  .metric-label {
+    @apply font-mono text-muted;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+
+  .metric-value {
+    @apply font-ui font-bold text-ink;
+    font-size: 1.4rem;
+    line-height: 1.2;
+  }
+
+  .metric-change {
+    @apply font-mono;
+    font-size: 0.75rem;
+    margin-top: 4px;
+  }
+
+  .metric-change-up      { color: #16a34a; }
+  .metric-change-down    { color: #dc2626; }
+  .metric-change-neutral { @apply text-muted; }
+
+  /* ─── Layout de colunas (nativo Keystatic) ────────────────────────────────── */
+
+  .content-layout {
+    display: grid;
+    gap: 28px;
+    margin: 1.75rem 0;
+    align-items: start;
+  }
+
+  .content-layout-area > p:first-child { margin-top: 0; }
+  .content-layout-area > p:last-child  { margin-bottom: 0; }
+
+  @media (max-width: 640px) {
+    .content-layout {
+      grid-template-columns: 1fr !important;
+      gap: 0;
+    }
+  }
+
+  /* Fade-in ao rolar */
+  .fade-in {
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+
+  .fade-in.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

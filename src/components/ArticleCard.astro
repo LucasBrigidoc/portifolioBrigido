@@ -1,0 +1,44 @@
+---
+import Eyebrow from './Eyebrow.astro'
+import Byline from './Byline.astro'
+
+interface Props {
+  slug: string
+  title: string
+  excerpt: string
+  date: string
+  category: string
+  cover?: string
+  readingTime?: number
+}
+
+const { slug, title, excerpt, date, category, cover, readingTime } = Astro.props
+
+const categoryLabels: Record<string, string> = {
+  financas: 'Finanças',
+  consultoria: 'Consultoria',
+  investimentos: 'Investimentos',
+  certificacoes: 'Certificações & Resumos',
+}
+---
+
+<article class="border-b border-rule pb-7 last:border-0 fade-in">
+  <a href={`/blog/${slug}`} class="group block no-underline text-ink hover:text-ink">
+    {cover && (
+      <img
+        src={cover}
+        alt={title}
+        class="w-full h-44 object-cover mb-4 rounded"
+        loading="lazy"
+      />
+    )}
+    <div class="mb-2">
+      <Eyebrow label={categoryLabels[category] ?? category} color="blue" />
+    </div>
+    <h2 class="font-display text-2xl leading-snug mb-2 group-hover:text-blue-brand transition-colors">
+      {title}
+    </h2>
+    <p class="font-body text-muted text-base leading-relaxed mb-3 line-clamp-3">{excerpt}</p>
+    <Byline date={date} readingTime={readingTime} />
+  </a>
+</article>

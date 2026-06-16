@@ -1,0 +1,195 @@
+---
+export const prerender = true
+
+import BaseLayout from '../../layouts/BaseLayout.astro'
+import Eyebrow from '../../components/Eyebrow.astro'
+import Byline from '../../components/Byline.astro'
+import CTAButton from '../../components/CTAButton.astro'
+import ArticleBody from '../../components/ArticleBody.tsx'
+import AttachmentList from '../../components/AttachmentList.astro'
+import { createReader } from '@keystatic/core/reader'
+import keystaticConfig from '../../../keystatic.config'
+
+export async function getStaticPaths() {
+  const reader = createReader(process.cwd(), keystaticConfig)
+  const allSeries = await reader.collections.series.all()
+  return allSeries
+    .filter(s => s.entry.published)
+    .map(s => ({ params: { seriesSlug: s.slug } }))
+}
+
+const { seriesSlug } = Astro.params
+const reader = createReader(process.cwd(), keystaticConfig)
+
+const serie = await reader.collections.series.read(seriesSlug!)
+if (!serie || !serie.published) return Astro.redirect('/analises', 302)
+
+// Buscar todos os subartigos desta série, ordenados por data (mais recente primeiro)
+const allSubs = await reader.collections.subArticles.all()
+const subArticles = allSubs
+  .filter(s => s.entry.published && s.entry.series === seriesSlug)
+  .sort((a, b) => (b.entry.date ?? '').localeCompare(a.entry.date ?? ''))
+
+const settings = await reader.singletons.settings.read()
+const whatsapp = settings?.whatsapp ?? ''
+
+const body = await serie.body()
+
+const typeLabels: Record<string, string> = {
+  'resultado-trimestral': 'Resultado Trimestral',
+  'resultado-anual': 'Resultado Anual',
+  'valuation': 'Valuation',
+  'evento': 'Evento Relevante',
+  'nota': 'Nota Rápida',
+  'outro': 'Análise',
+}
+
+function formatDate(d: string) {
+  return new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', {
+    day: '2-digit', month: 'short', year: 'numeric'
+  })
+}
+---
+
+<BaseLayout
+  title={serie.title}
+  description={serie.description}
+  ogImage={serie.cover ?? undefined}
+>
+  <!-- Breadcrumb -->
+  <div class="max-w-content mx-auto px-6 pt-8">
+    <nav class="font-mono text-xs text-muted flex items-center gap-2">
+      <a href="/analises" class="hover:text-blue-brand no-underline transition-colors">Análises</a>
+      <span>›</span>
+      <span class="text-ink">{serie.title}</span>
+    </nav>
+  </div>
+
+  <!-- Cabeçalho da série -->
+  <header class="max-w-content mx-auto px-6 pt-6 pb-10">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+      <!-- Info principal -->
+      <div class="lg:col-span-2">
+        <div class="flex flex-wrap items-center gap-3 mb-3">
+          <Eyebrow label={serie.sector ?? 'Análise'} color="blue" />
+          {serie.ticker && (
+            <span class="font-mono text-sm font-medium bg-navy text-white px-3 py-1 rounded">
+              {serie.ticker}
+            </span>
+          )}
+        </div>
+
+        <h1 class="font-display text-5xl leading-tight mb-3">{serie.title}</h1>
+        <p class="font-body text-xl text-muted leading-relaxed mb-6">{serie.description}</p>
+
+        <div class="flex items-center gap-2 font-mono text-xs text-muted">
+          <span>{subArticles.length} {subArticles.length === 1 ? 'análise publicada' : 'análises publicadas'}</span>
+        </div>
+      </div>
+
+      <!-- Sidebar de navegação rápida -->
+      {subArticles.length > 0 && (
+        <aside class="border border-rule rounded p-5">
+          <p class="font-mono text-xs uppercase tracking-widest text-muted mb-3">Análises desta série</p>
+          <ul class="space-y-2.5">
+            {subArticles.slice(0, 6).map(s => (
+              <li>
+                <a
+                  href={`/analises/${seriesSlug}/${s.slug}`}
+                  class="group no-underline"
+                >
+                  <span class="font-mono text-[10px] text-muted block">
+                    {typeLabels[s.entry.type] ?? s.entry.type}
+                    {s.entry.date && ` · ${formatDate(s.entry.date)}`}
+                  </span>
+                  <span class="font-ui text-sm text-ink group-hover:text-blue-brand transition-colors">
+                    {s.entry.title}
+                  </span>
+                </a>
+              </li>
+            ))}
+            {subArticles.length > 6 && (
+              <li class="pt-1">
+                <a href="#todas-analises" class="font-mono text-xs text-blue-brand no-underline hover:text-blue-hover">
+                  Ver todas ({subArticles.length}) ↓
+                </a>
+              </li>
+            )}
+          </ul>
+        </aside>
+      )}
+    </div>
+  </header>
+
+  {serie.cover && (
+    <div class="max-w-content mx-auto px-6 mb-8">
+      <img src={serie.cover} alt={serie.title} class="w-full max-h-72 object-cover rounded" loading="eager" />
+    </div>
+  )}
+
+  <div class="rule max-w-content mx-auto px-6"></div>
+
+  <!-- Artigo principal (visão geral) -->
+  <div class="max-w-article mx-auto px-6 py-10">
+    <div class="mb-6">
+      <Eyebrow label="Visão Geral" color="muted" />
+      <div class="rule mt-2"></div>
+    </div>
+    <ArticleBody document={body} />
+    {serie.attachments && serie.attachments.length > 0 && (
+      <AttachmentList attachments={serie.attachments} />
+    )}
+  </div>
+
+  <!-- Lista de subartigos -->
+  {subArticles.length > 0 && (
+    <section id="todas-analises" class="bg-paper border-t border-rule">
+      <div class="max-w-content mx-auto px-6 py-12">
+        <Eyebrow label="Análises Periódicas" color="blue" />
+        <h2 class="font-display text-3xl mt-2 mb-6">Histórico de Análises</h2>
+        <div class="rule mb-8"></div>
+
+        <div class="space-y-4">
+          {subArticles.map(sub => (
+            <a
+              href={`/analises/${seriesSlug}/${sub.slug}`}
+              class="no-underline group block border border-rule rounded p-5 hover:border-blue-brand/40 transition-colors fade-in"
+            >
+              <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+                <div class="flex-1">
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="font-mono text-[10px] uppercase tracking-widest text-blue-brand">
+                      {typeLabels[sub.entry.type] ?? sub.entry.type}
+                    </span>
+                    {sub.entry.date && (
+                      <span class="font-mono text-[10px] text-muted">{formatDate(sub.entry.date)}</span>
+                    )}
+                  </div>
+                  <h3 class="font-display text-xl group-hover:text-blue-brand transition-colors">
+                    {sub.entry.title}
+                  </h3>
+                  <p class="font-body text-muted text-sm mt-1 line-clamp-2">{sub.entry.excerpt}</p>
+                </div>
+                <span class="font-ui text-sm text-blue-brand font-medium shrink-0">
+                  Ler →
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {whatsapp && (
+    <div class="max-w-article mx-auto px-6 py-10">
+      <div class="bg-navy text-white rounded p-6 text-center">
+        <p class="font-display text-xl mb-2">Quer discutir esta análise?</p>
+        <p class="font-body text-white/70 text-sm mb-4">Aberto a conversas sobre valuation, tese de investimento ou metodologia.</p>
+        <CTAButton href={`https://wa.me/${whatsapp}`} variant="whatsapp" target="_blank" rel="noopener noreferrer">
+          Falar no WhatsApp
+        </CTAButton>
+      </div>
+    </div>
+  )}
+</BaseLayout>

@@ -1,0 +1,63 @@
+---
+import Eyebrow from './Eyebrow.astro'
+
+interface Props {
+  slug: string
+  title: string
+  ticker?: string | null
+  sector?: string | null
+  description: string
+  cover?: string | null
+  subCount: number
+  category: string
+}
+
+const { slug, title, ticker, sector, description, cover, subCount, category } = Astro.props
+
+const categoryLabels: Record<string, string> = {
+  b3: 'B3',
+  privada: 'Empresa Privada',
+  setor: 'Setor / Indústria',
+  macro: 'Macro',
+}
+---
+
+<article class="border border-rule rounded overflow-hidden hover:border-blue-brand/40 transition-colors fade-in group">
+  {cover && (
+    <img src={cover} alt={title} class="w-full h-40 object-cover" loading="lazy" />
+  )}
+  <div class="p-6">
+    <div class="flex items-center justify-between mb-3">
+      <Eyebrow label={categoryLabels[category] ?? category} color="blue" />
+      {ticker && (
+        <span class="font-mono text-xs bg-navy text-white px-2 py-0.5 rounded">
+          {ticker}
+        </span>
+      )}
+    </div>
+
+    <h2 class="font-display text-2xl leading-snug mb-1 group-hover:text-blue-brand transition-colors">
+      <a href={`/analises/${slug}`} class="no-underline text-ink hover:text-blue-brand">
+        {title}
+      </a>
+    </h2>
+
+    {sector && (
+      <p class="font-mono text-xs text-muted uppercase tracking-wide mb-3">{sector}</p>
+    )}
+
+    <p class="font-body text-muted text-sm leading-relaxed mb-4 line-clamp-3">{description}</p>
+
+    <div class="flex items-center justify-between">
+      <span class="font-mono text-xs text-muted">
+        {subCount} {subCount === 1 ? 'análise' : 'análises'}
+      </span>
+      <a
+        href={`/analises/${slug}`}
+        class="font-ui text-sm font-medium text-blue-brand hover:text-blue-hover no-underline transition-colors"
+      >
+        Ver série →
+      </a>
+    </div>
+  </div>
+</article>

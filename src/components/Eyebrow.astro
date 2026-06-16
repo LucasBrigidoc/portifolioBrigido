@@ -1,0 +1,14 @@
+---
+interface Props {
+  label: string
+  color?: 'blue' | 'muted'
+}
+const { label, color = 'muted' } = Astro.props
+---
+
+<span class:list={[
+  'font-mono text-xs uppercase tracking-widest',
+  color === 'blue' ? 'text-blue-brand' : 'text-muted'
+]}>
+  {label}
+</span>

@@ -6,7 +6,7 @@ import react from '@astrojs/react'
 
 export default defineConfig({
   output: 'static',
-  adapter: node({ mode: 'middleware' }),
+  adapter: node({ mode: 'standalone' }),
   integrations: [react(), tailwind(), keystatic()],
   server: {
     host: '0.0.0.0',

@@ -1,0 +1,1 @@
+- [react-aria missing .mjs files](react-aria-mjs-fix.md) — react-aria v3.49.0 missing ESM build artifacts; fixed via postinstall script
